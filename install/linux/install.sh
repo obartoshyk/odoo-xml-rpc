@@ -128,6 +128,24 @@ password: $(printf '%s' "$ODOO_PASS" | sed "s/'/\\'\\'/g")$EXT_LINE" \
 
 success "Config saved to ~/.config/odoo-mcp/config.yaml"
 
+# ── 5b. configure sources ────────────────────────────────────────────────────
+echo ""
+prompt "Configure git source repositories? [Y/n]: "
+read -r ADD_SOURCES <&3
+ADD_SOURCES="${ADD_SOURCES:-Y}"
+
+if [[ "$ADD_SOURCES" =~ ^[Yy] ]]; then
+    prompt "Git repo URL (e.g. https://oauth2:TOKEN@git.example.com/org/odoo-image.git): "
+    read -r SRC_URL <&3
+    if [ -n "$SRC_URL" ]; then
+        "$INSTALL_DIR/odoo-mcp" config set --profile "$PROFILE" --yaml "sources:
+- origin: $SRC_URL
+  branch: main"
+        success "Sources configured"
+        info "Run 'odoo-mcp --profile $PROFILE update-sources' to clone repositories"
+    fi
+fi
+
 # ── 6. verify connection ──────────────────────────────────────────────────────
 info "Testing connection to Odoo..."
 if "$INSTALL_DIR/odoo-mcp" --profile "$PROFILE" auth; then
