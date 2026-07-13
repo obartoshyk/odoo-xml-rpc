@@ -258,6 +258,9 @@ enum Command {
     /// Pull / clone all configured source repositories
     UpdateSources,
 
+    /// Delete all local source directories for the active profile
+    PurgeSources,
+
     /// List all Odoo addons found in configured source trees
     ListAddons,
 
@@ -796,6 +799,26 @@ fn main() -> Result<()> {
                 match result {
                     Ok(msg) => println!("ok  {msg}"),
                     Err(e)  => eprintln!("err {path}: {e:#}"),
+                }
+            }
+        }
+
+        Command::PurgeSources => {
+            if sources.is_empty() {
+                println!("No sources configured for profile '{profile_name}'.");
+            }
+            for src in &sources {
+                let path = src.resolved_path();
+                if path.is_empty() {
+                    continue;
+                }
+                let p = std::path::Path::new(path);
+                if p.exists() {
+                    std::fs::remove_dir_all(p)
+                        .with_context(|| format!("Failed to remove {path}"))?;
+                    println!("removed  {path}");
+                } else {
+                    println!("skip     {path} (not found)");
                 }
             }
         }
