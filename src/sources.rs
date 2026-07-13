@@ -588,6 +588,8 @@ fn extract_py_str_value(s: &str) -> Option<String> {
 /// * `token` only → `Authorization: Bearer <token>` (GitHub PAT, etc.)
 fn auth_config_overrides(src: &SourceConfig) -> Vec<String> {
     let mut overrides = Vec::new();
+    // Disable interactive credential prompts
+    overrides.push("credential.helper=".to_string());
     if let Some(key) = &src.ssh_key {
         overrides.push(format!(
             "core.sshCommand=ssh -i {key} -o StrictHostKeyChecking=no -o BatchMode=yes"
