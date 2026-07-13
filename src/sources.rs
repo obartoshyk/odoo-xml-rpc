@@ -14,7 +14,10 @@ pub struct SourceConfig {
     #[serde(skip_serializing_if = "Option::is_none")] pub origin:          Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub branch:          Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")] pub ssh_key:         Option<String>,
+    /// Bearer token (GitHub PAT, etc.). When combined with `username`, sends Basic auth instead.
     #[serde(skip_serializing_if = "Option::is_none")] pub token:           Option<String>,
+    /// Username for Basic auth. Use with `token` as password (e.g. `username: oauth2` for Gitea).
+    #[serde(skip_serializing_if = "Option::is_none")] pub username:        Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub update_on_serve: bool,
 }
@@ -581,7 +584,8 @@ fn extract_py_str_value(s: &str) -> Option<String> {
 /// Build the list of in-memory config overrides for auth.
 ///
 /// * SSH key  → `core.sshCommand=ssh -i <key> -o StrictHostKeyChecking=no -o BatchMode=yes`
-/// * HTTPS token → `http.extraHeader=Authorization: Bearer <token>`
+/// * `username` + `token` → `Authorization: Basic base64(username:token)` (Gitea/Forgejo)
+/// * `token` only → `Authorization: Bearer <token>` (GitHub PAT, etc.)
 fn auth_config_overrides(src: &SourceConfig) -> Vec<String> {
     let mut overrides = Vec::new();
     if let Some(key) = &src.ssh_key {
@@ -590,7 +594,15 @@ fn auth_config_overrides(src: &SourceConfig) -> Vec<String> {
         ));
     }
     if let Some(token) = &src.token {
-        overrides.push(format!("http.extraHeader=Authorization: Bearer {token}"));
+        let header = if let Some(username) = &src.username {
+            use base64::Engine;
+            let encoded = base64::engine::general_purpose::STANDARD
+                .encode(format!("{username}:{token}"));
+            format!("http.extraHeader=Authorization: Basic {encoded}")
+        } else {
+            format!("http.extraHeader=Authorization: Bearer {token}")
+        };
+        overrides.push(header);
     }
     overrides
 }
