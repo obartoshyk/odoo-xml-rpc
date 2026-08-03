@@ -590,6 +590,14 @@ fn auth_config_overrides(src: &SourceConfig) -> Vec<String> {
     let mut overrides = Vec::new();
     // Disable interactive credential prompts
     overrides.push("credential.helper=".to_string());
+    // gix needs a committer identity to write reflogs on ref updates (e.g. the
+    // hard-reset in git_fetch_reset). Unlike system git, it won't fall back to
+    // anything if user.name/user.email aren't configured anywhere on the
+    // machine, so set a fixed identity explicitly rather than depending on an
+    // external git config that may not exist (this tool doesn't require
+    // system git to be installed at all).
+    overrides.push("user.name=odoo-mcp".to_string());
+    overrides.push("user.email=odoo-mcp@localhost".to_string());
     if let Some(key) = &src.ssh_key {
         overrides.push(format!(
             "core.sshCommand=ssh -i {key} -o StrictHostKeyChecking=no -o BatchMode=yes"
